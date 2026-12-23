@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مسابقة جيوباردي الإسلامية | تحدي الأبطال</title>
+    <!-- استدعاء Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- خط تجوال العربي الجميل والمناسب للأطفال والمنصات التعليمية -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #f8fafc;
+        }
+
+        /* تأثيرات ثلاثية الأبعاد وجمالية لبطاقات النقاط */
+        .jeopardy-card {
+            background: linear-gradient(145deg, #1d4ed8, #1e3a8a);
+            border: 2px solid rgba(251, 191, 36, 0.4);
+            box-shadow: 0 8px 15px -3px rgba(0, 0, 0, 0.4), inset 0 2px 4px rgba(255, 255, 255, 0.2);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .jeopardy-card:hover:not(.answered) {
+            transform: translateY(-4px) scale(1.03);
+            background: linear-gradient(145deg, #2563eb, #1d4ed8);
+            border-color: #fbbf24;
+            box-shadow: 0 12px 25px -5px rgba(251, 191, 36, 0.35), inset 0 2px 6px rgba(255, 255, 255, 0.3);
+        }
+
+        .jeopardy-card:active:not(.answered) {
+            transform: translateY(2px) scale(0.98);
+        }
+
+        .jeopardy-card.answered {
+            background: rgba(30, 41, 59, 0.4);
+            border-color: rgba(148, 163, 184, 0.15);
+            box-shadow: none;
+            cursor: not-allowed;
+            opacity: 0.45;
+        }
+
+        /* أنيميشن ظهور النوافذ */
+        @keyframes popIn {
+            0% { transform: scale(0.85); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* أنيميشن النبض للمؤقت عندما يقترب من الانتهاء */
+        @keyframes urgentPulse {
+            0%, 100% { transform: scale(1); color: #ef4444; }
+            50% { transform: scale(1.1); color: #fca5a5; }
+        }
+        .timer-urgent {
+            animation: urgentPulse 0.8s infinite;
+        }
+
+        /* خلفية الزخرفة الإسلامية الخفيفة */
+        .bg-pattern {
+            background-image: radial-gradient(rgba(251, 191, 36, 0.08) 1.5px, transparent 1.5px);
+            background-size: 28px 28px;
+        }
+    </style>
+</head>
+<body class="bg-pattern antialiased selection:bg-amber-400 selection:text-slate-900">
+
+    <!-- حاوية الاحتفال (الكونفيتي) عند الإجابات الصحيحة أو الفوز -->
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50 w-full h-full"></canvas>
+
+    <!-- الشاشة الرئيسية: الترحيب والإعداد -->
+    <div id="setup-screen" class="min-h-screen flex items-center justify-center p-4">
+        <div class="max-w-2xl w-full bg-slate-900/90 backdrop-blur-md border-2 border-amber-400/50 rounded-3xl p-6 sm:p-10 shadow-2xl text-center animate-pop">
+            <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-amber-400/20 border-2 border-amber-400 mb-4 text-4xl shadow-lg">
+                🏆
+            </div>
+            <h1 class="text-3xl sm:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-l from-amber-300 via-yellow-400 to-amber-500 mb-3">
+                تحدي جيوباردي الإسلامي
+            </h1>
+            <p class="text-slate-300 text-base sm:text-lg mb-8 leading-relaxed">
+                مسابقة تفاعلية شيّقة لطلاب المرحلة الابتدائية في القرآن الكريم، السيرة النبوية، الأخلاق الإسلامية، والفقه!
+            </p>
+
+            <!-- اختيار الفرق -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8 text-right">
+                <div class="bg-slate-800/80 p-4 rounded-2xl border border-blue-400/30">
+                    <label class="block text-blue-300 font-bold mb-2 text-sm">اسم الفريق الأول 🦅</label>
+                    <input type="text" id="team1-input" value="فريق الصقور" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white font-bold focus:outline-none focus:border-blue-400 transition">
+                </div>
+                <div class="bg-slate-800/80 p-4 rounded-2xl border border-emerald-400/30">
+                    <label class="block text-emerald-300 font-bold mb-2 text-sm">اسم الفريق الثاني 🌟</label>
+                    <input type="text" id="team2-input" value="فريق النجوم" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white font-bold focus:outline-none focus:border-emerald-400 transition">
+                </div>
+            </div>
+
+            <!-- زر البدء -->
+            <button id="start-game-btn" class="w-full sm:w-auto px-12 py-4 bg-gradient-to-l from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-xl rounded-2xl shadow-lg shadow-amber-500/25 transform hover:-translate-y-1 transition active:scale-95">
+                ابدأ المسابقة الآن! 🚀
+            </button>
+
+            <!-- شرح سريع لأسس التلعيب -->
+            <div class="mt-8 pt-6 border-t border-slate-800 flex flex-wrap justify-center gap-3 text-xs sm:text-sm text-slate-400">
+                <span class="bg-slate-800/60 px-3 py-1.5 rounded-full">⭐ نقاط ومستويات</span>
+                <span class="bg-slate-800/60 px-3 py-1.5 rounded-full">🏅 شارات إنجاز</span>
+                <span class="bg-slate-800/60 px-3 py-1.5 rounded-full">⏱️ تحدي الوقت (25 ثانية)</span>
+                <span class="bg-slate-800/60 px-3 py-1.5 rounded-full">🔊 مؤثرات صوتية</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- شاشة اللعبة الرئيسية -->
+    <div id="game-screen" class="hidden min-h-screen flex flex-col p-3 sm:p-5 max-w-7xl mx-auto">
+        
+        <!-- الشريط العلوي: لوحة الترتيب، شريط التقدم، وأزرار التحكم -->
+        <header class="bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-2xl p-3 sm:p-4 mb-4 shadow-xl">
+            <div class="flex flex-col lg:flex-row items-center justify-between gap-4">
+                
+                <!-- الفريق الأول -->
+                <div id="team1-card" class="w-full lg:w-1/3 flex items-center justify-between bg-blue-950/60 border-2 border-blue-400 rounded-xl p-3 transition-all duration-300">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xl">🦅</span>
+                            <h2 id="team1-name" class="font-bold text-blue-200 text-base sm:text-lg">فريق الصقور</h2>
+                            <span id="team1-turn-badge" class="text-[10px] sm:text-xs bg-blue-400 text-slate-950 font-black px-2 py-0.5 rounded-full">دوركم</span>
+                        </div>
+                        <div id="team1-badges" class="flex gap-1 mt-1 text-sm min-h-[20px]"></div>
+                    </div>
+                    <div class="text-left">
+                        <div id="team1-score" class="text-2xl sm:text-3xl font-black text-amber-400 leading-none">0</div>
+                        <div class="text-[11px] text-slate-400">نقطة</div>
+                    </div>
+                </div>
+
+                <!-- المنتصف: التقدم المرئي وأزرار التحكم -->
+                <div class="w-full lg:w-1/3 flex flex-col items-center gap-2">
+                    <div class="flex items-center justify-between w-full text-xs text-slate-300 px-1">
+                        <span id="progress-text" class="font-bold text-amber-300">السؤال 0 من 20</span>
+                        <div class="flex gap-2">
+                            <button id="toggle-sound-btn" title="كتم/تشغيل الصوت" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-lg border border-slate-600 transition">🔊</button>
+                            <button id="switch-turn-btn" title="تبديل الدور يدوياً" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-lg border border-slate-600 text-xs transition">🔄 تبديل الدور</button>
+                            <button id="end-game-btn" class="bg-rose-900/60 hover:bg-rose-800 px-2.5 py-1 rounded-lg border border-rose-500/50 text-xs transition">🏁 إنهاء</button>
+                        </div>
+                    </div>
+                    <!-- شريط التقدم -->
+                    <div class="w-full bg-slate-800 h-3 rounded-full overflow-hidden border border-slate-700">
+                        <div id="progress-bar" class="bg-gradient-to-l from-amber-400 to-emerald-400 h-full w-0 transition-all duration-500"></div>
+                    </div>
+                </div>
+
+                <!-- الفريق الثاني -->
+                <div id="team2-card" class="w-full lg:w-1/3 flex items-center justify-between bg-emerald-950/30 border-2 border-slate-700 rounded-xl p-3 transition-all duration-300 opacity-75">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xl">🌟</span>
+                            <h2 id="team2-name" class="font-bold text-emerald-200 text-base sm:text-lg">فريق النجوم</h2>
+                            <span id="team2-turn-badge" class="hidden text-[10px] sm:text-xs bg-emerald-400 text-slate-950 font-black px-2 py-0.5 rounded-full">دوركم</span>
+                        </div>
+                        <div id="team2-badges" class="flex gap-1 mt-1 text-sm min-h-[20px]"></div>
+                    </div>
+                    <div class="text-left">
+                        <div id="team2-score" class="text-2xl sm:text-3xl font-black text-amber-400 leading-none">0</div>
+                        <div class="text-[11px] text-slate-400">نقطة</div>
+                    </div>
+                </div>
+
+            </div>
+        </header>
+
+        <!-- لوحة جيوباردي (4 قطاعات × 5 مستويات) -->
+        <main class="flex-1 flex flex-col justify-center">
+            <div id="board-grid" class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 w-full">
+                <!-- سيتم توليد الأعمدة والبطاقات هنا بواسطة JavaScript -->
+            </div>
+        </main>
+    </div>
+
+    <!-- نافذة عرض السؤال (Modal) -->
+    <div id="question-modal" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="max-w-3xl w-full bg-slate-900 border-2 border-amber-400 rounded-3xl shadow-2xl overflow-hidden animate-pop">
+            
+            <!-- رأس النافذة: القطاع، القيمة، والمؤقت -->
+            <div class="bg-gradient-to-l from-blue-900 to-indigo-950 p-4 sm:p-5 flex items-center justify-between border-b border-amber-400/30">
+                <div>
+                    <div id="modal-category" class="text-amber-300 font-bold text-sm sm:text-base">القرآن الكريم</div>
+                    <div class="flex items-center gap-2 mt-1">
+                        <span id="modal-points" class="bg-amber-400 text-slate-950 font-black px-3 py-0.5 rounded-full text-sm">100 نقطة</span>
+                        <span id="modal-difficulty" class="text-xs text-blue-200 bg-blue-800/50 px-2 py-0.5 rounded-full">سهل</span>
+                    </div>
+                </div>
+
+                <!-- عداد الوقت الدائري/الرقمي -->
+                <div class="flex items-center gap-2 bg-slate-950/60 px-4 py-2 rounded-2xl border border-slate-700">
+                    <span class="text-lg">⏱️</span>
+                    <span id="modal-timer" class="text-2xl sm:text-3xl font-black text-emerald-400 w-9 text-center">25</span>
+                </div>
+            </div>
+
+            <!-- نص السؤال والخيارات -->
+            <div class="p-5 sm:p-8">
+                <h3 id="modal-question" class="text-xl sm:text-3xl font-bold text-white text-center leading-relaxed mb-6 sm:mb-8">
+                    هنا يظهر نص السؤال؟
+                </h3>
+
+                <!-- شبكة الخيارات -->
+                <div id="modal-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-6">
+                    <!-- الخيارات تتولد عبر JS -->
+                </div>
+
+                <!-- التغذية الراجعة الفورية -->
+                <div id="feedback-box" class="hidden rounded-2xl p-4 text-center font-bold text-base sm:text-lg mb-4 border">
+                </div>
+
+                <!-- زر المتابعة -->
+                <div class="flex justify-center">
+                    <button id="close-modal-btn" class="hidden px-10 py-3 bg-gradient-to-l from-amber-400 to-yellow-500 text-slate-950 font-black rounded-xl hover:from-amber-300 hover:to-yellow-400 transition transform active:scale-95">
+                        العودة إلى اللوحة ⬅️
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- نافذة النتائج النهائية والتكريم -->
+    <div id="result-screen" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="max-w-2xl w-full bg-slate-900 border-2 border-amber-400 rounded-3xl p-6 sm:p-10 text-center shadow-2xl animate-pop">
+            <div class="text-6xl mb-4">🎉🏆🎉</div>
+            <h2 id="winner-title" class="text-3xl sm:text-4xl font-black text-amber-400 mb-2">انتهت المسابقة!</h2>
+            <p id="winner-subtitle" class="text-slate-300 text-lg mb-8">أداء رائع من الجميع!</p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+                <div class="bg-blue-950/50 border border-blue-400/50 rounded-2xl p-5">
+                    <div id="final-team1-name" class="text-blue-300 font-bold text-lg mb-1">فريق الصقور</div>
+                    <div id="final-team1-score" class="text-4xl font-black text-white">0</div>
+                    <div class="text-xs text-slate-400 mt-1">نقطة</div>
+                </div>
+                <div class="bg-emerald-950/50 border border-emerald-400/50 rounded-2xl p-5">
+                    <div id="final-team2-name" class="text-emerald-300 font-bold text-lg mb-1">فريق النجوم</div>
+                    <div id="final-team2-score" class="text-4xl font-black text-white">0</div>
+                    <div class="text-xs text-slate-400 mt-1">نقطة</div>
+                </div>
+            </div>
+
+            <button id="restart-game-btn" class="px-10 py-4 bg-gradient-to-l from-amber-400 to-yellow-500 text-slate-950 font-black text-lg rounded-2xl shadow-lg hover:scale-105 transition">
+                لعب جولة جديدة 🔄
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. قاعدة بيانات الأسئلة (4 قطاعات × 5 مستويات)
+        // ==========================================
+        const categories = [
+            {
+                id: 'quran',
+                title: 'القرآن الكريم',
+                subtitle: 'قصار السور وجزء عم',
+                icon: '📖',
+                questions: [
+                    {
+                        points: 100,
+                        difficulty: 'سهل',
+                        q: 'ما هي السورة التي تسمى بـ "قلب القرآن"؟ ... أم نختار من جزء عم: ما هي أقصر سورة في القرآن الكريم؟',
+                        options: ['سورة الإخلاص', 'سورة الكوثر', 'سورة العصر', 'سورة النصر'],
+                        answer: 1,
+                        fact: 'سورة الكوثر تتكون من 3 آيات قصيرة، وهي أقصر سورة في القرآن الكريم.'
+                    },
+                    {
+                        points: 200,
+                        difficulty: 'سهل',
+                        q: 'كم عدد آيات سورة الإخلاص؟',
+                        options: ['3 آيات', '4 آيات', '5 آيات', '6 آيات'],
+                        answer: 1,
+                        fact: 'سورة الإخلاص 4 آيات وتعدل ثلث القرآن في الأجر.'
+                    },
+                    {
+                        points: 300,
+                        difficulty: 'متوسط',
+                        q: 'في أي سورة وردت الآية الكريمة: "إِنَّ مَعَ الْعُسْرِ يُسْرًا"؟',
+                        options: ['سورة الضحى', 'سورة الشرح', 'سورة التين', 'سورة الليل'],
+                        answer: 1,
+                        fact: 'وردت في سورة الشرح (ألم نشرح) لتبشّر المؤمنين بأن الفرج قريب.'
+                    },
+                    {
+                        points: 400,
+                        difficulty: 'تحدّي',
+                        q: 'ما هو "الزلزال" العظيم المذكور في سورة الزلزلة؟',
+                        options: ['الرياح القوية', 'زلزال يوم القيامة', 'انشقاق القمر', 'السيل الجارف'],
+                        answer: 1,
+                        fact: 'تصف سورة الزلزلة أهوال يوم القيامة وكيف تشهد الأرض بأعمال الإنسان.'
+                    },
+                    {
+                        points: 500,
+                        difficulty: 'خبير',
+                        q: 'بماذا أقسم الله تعالى في بداية سورة التين؟',
+                        options: ['بالفجر وليال عشر', 'بالتين والزيتون وطور سينين وهذا البلد الأمين', 'بالشمس وضحاها', 'بالعصر'],
+                        answer: 1,
+                        fact: 'أقسم الله بأماكن مباركة وهي مواطن رسالات الأنبياء عيسى وموسى ومحمد ﷺ.'
+                    }
+                ]
+            },
+            {
+                id: 'seerah',
+                title: 'السيرة النبوية',
+                subtitle: 'الدعوة المكية وبداية المدنية',
+                icon: '🕌',
+                questions: [
+                    {
+                        points: 100,
+                        difficulty: 'سهل',
+                        q: 'في أي غار كان يتعبد النبي ﷺ عندما نزل عليه الوحي لأول مرة؟',
+                        options: ['غار ثور', 'غار حراء', 'غار أحد', 'غار بدر'],
+                        answer: 1,
+                        fact: 'غار حراء يقع في جبل النور بمكة المكرمة.'
+                    },
+                    {
+                        points: 200,
+                        difficulty: 'سهل',
+                        q: 'من هي أول من آمنت بالنبي ﷺ من النساء؟',
+                        options: ['عائشة رضي الله عنها', 'خديجة بنت خويلد رضي الله عنها', 'فاطمة رضي الله عنها', 'أسماء رضي الله عنها'],
+                        answer: 1,
+                        fact: 'السيدة خديجة رضي الله عنها كانت أول الداعمين والمصدقين للرسول ﷺ.'
+                    },
+                    {
+                        points: 300,
+                        difficulty: 'متوسط',
+                        q: 'كم سنة استمرت الدعوة السرية في مكة المكرمة؟',
+                        options: ['سنة واحدة', 'سنتان', '3 سنوات', '5 سنوات'],
+                        answer: 2,
+                        fact: 'بدأت الدعوة سرّاً لمدة 3 سنوات قبل أن يؤمر النبي ﷺ بالجهر بها.'
+                    },
+                    {
+                        points: 400,
+                        difficulty: 'تحدّي',
+                        q: 'من هو الصحابي الذي رافق النبي ﷺ في رحلة الهجرة إلى المدينة المنورة؟',
+                        options: ['عمر بن الخطاب', 'أبو بكر الصديق', 'عثمان بن عفان', 'علي بن أبي طالب'],
+                        answer: 1,
+                        fact: 'أبو بكر الصديق رضي الله عنه كان رفيق النبي ﷺ في الهجرة والغار.'
+                    },
+                    {
+                        points: 500,
+                        difficulty: 'خبير',
+                        q: 'ما هو أول عمل قام به النبي ﷺ عند وصوله إلى المدينة المنورة؟',
+                        options: ['بناء المسجد النبوي', 'تجهيز الجيش', 'بناء الأسواق', 'كتابة الشعر'],
+                        answer: 0,
+                        fact: 'بناء المسجد النبوي كان أول عمل لأنه مركز العبادة والتعليم والأخوّة.'
+                    }
+                ]
+            },
+            {
+                id: 'akhlaq',
+                title: 'الأخلاق والقيم',
+                subtitle: 'آداب وقيم المسلم',
+                icon: '💎',
+                questions: [
+                    {
+                        points: 100,
+                        difficulty: 'سهل',
+                        q: 'ما هو أول شيء يجب أن تقوله عندما تبدأ في الأكل؟',
+                        options: ['الحمد لله', 'بسم الله', 'أستغفر الله', 'سبحان الله'],
+                        answer: 1,
+                        fact: 'التسمية عند الأكل تجلب البركة، وبعده نقول: الحمد لله.'
+                    },
+                    {
+                        points: 200,
+                        difficulty: 'سهل',
+                        q: 'ماذا قال النبي ﷺ عن الابتسامة في وجه أخيك المسلم؟',
+                        options: ['ليست مهمة', 'صدقة', 'مكروهة', 'للأطفال فقط'],
+                        answer: 1,
+                        fact: 'قال ﷺ: "تبسمك في وجه أخيك لك صدقة".'
+                    },
+                    {
+                        points: 300,
+                        difficulty: 'متوسط',
+                        q: 'إذا أخطأ زميلك في حقك ثم اعتذر منك، ما هو الخُلق الإسلامي الجميل تجاهه؟',
+                        options: ['الغضب منه', 'العفو والتسامح', 'مقاطعته دائماً', 'الانتقام'],
+                        answer: 1,
+                        fact: 'العفو والتسامح من صفات المؤمنين الأقوياء المحبوبين عند الله.'
+                    },
+                    {
+                        points: 400,
+                        difficulty: 'تحدّي',
+                        q: 'أيهما أعظم حقاً على الإنسان بعد الله ورسوله ﷺ؟',
+                        options: ['الجار', 'الوالدان', 'الصديق', 'المدير'],
+                        answer: 1,
+                        fact: 'برّ الوالدين قرنَهُ الله تعالى بعبادته في القرآن الكريم.'
+                    },
+                    {
+                        points: 500,
+                        difficulty: 'خبير',
+                        q: 'ما معنى "الأمانة" في الإسلام؟',
+                        options: ['الكلام الكثير', 'حفظ الحقوق والودائع وعدم الخيانة', 'السفر البعيد', 'اللعب المستمر'],
+                        answer: 1,
+                        fact: 'كان النبي ﷺ يُلقّب بـ "الصادق الأمين" حتى قبل بعثته.'
+                    }
+                ]
+            },
+            {
+                id: 'fiqh',
+                title: 'الفقه والعبادات',
+                subtitle: 'أحكام الوضوء والصلاة',
+                icon: '💧',
+                questions: [
+                    {
+                        points: 100,
+                        difficulty: 'سهل',
+                        q: 'كم عدد الصلوات المفروضة على المسلم في اليوم والليلة؟',
+                        options: ['3 صلوات', '4 صلوات', '5 صلوات', '6 صلوات'],
+                        answer: 2,
+                        fact: 'الصلوات الخمس هي: الفجر، الظهر، العصر، المغرب، والعشاء.'
+                    },
+                    {
+                        points: 200,
+                        difficulty: 'سهل',
+                        q: 'أي من الأعضاء التالية نغسله في الوضوء؟',
+                        options: ['الوجه واليدين إلى المرفقين', 'الظهر', 'الكتفين', 'البطن'],
+                        answer: 0,
+                        fact: 'من فروض الوضوء: غسل الوجه، واليدين إلى المرفقين، ومسح الرأس، وغسل الرجلين.'
+                    },
+                    {
+                        points: 300,
+                        difficulty: 'متوسط',
+                        q: 'ماذا نقول عند الركوع في الصلاة؟',
+                        options: ['سبحان ربي الأعلى', 'سبحان ربي العظيم', 'الله أكبر فقط', 'آمين'],
+                        answer: 1,
+                        fact: 'في الركوع نقول "سبحان ربي العظيم" وفي السجود "سبحان ربي الأعلى".'
+                    },
+                    {
+                        points: 400,
+                        difficulty: 'تحدّي',
+                        q: 'كم عدد ركعات صلاة المغرب؟',
+                        options: ['ركعتان', '3 ركعات', '4 ركعات', '5 ركعات'],
+                        answer: 1,
+                        fact: 'الفجر (2)، الظهر (4)، العصر (4)، المغرب (3)، العشاء (4).'
+                    },
+                    {
+                        points: 500,
+                        difficulty: 'خبير',
+                        q: 'ما هي السورة التي يجب قراءتها في كل ركعة من ركعات الصلاة؟',
+                        options: ['سورة الإخلاص', 'سورة الفاتحة', 'سورة الناس', 'سورة الكوثر'],
+                        answer: 1,
+                        fact: 'سورة الفاتحة ركن من أركان الصلاة لا تصح الصلاة بدونها.'
+                    }
+                ]
+            }
+        ];
+
+        // تصحيح بسيط لنص أول سؤال في القرآن ليكون واضحاً تماماً
+        categories[0].questions[0].q = 'ما هي أقصر سورة في القرآن الكريم؟';
+
+        // ==========================================
+        // 2. حالة اللعبة (State)
+        // ==========================================
+        let gameState = {
+            team1: { name: 'فريق الصقور', score: 0, streak: 0, badges: [] },
+            team2: { name: 'فريق النجوم', score: 0, streak: 0, badges: [] },
+            currentTurn: 1, // 1 أو 2
+            answeredCount: 0,
+            totalQuestions: 20,
+            soundEnabled: true,
+            timerInterval: null,
+            timeLeft: 25,
+            activeQuestion: null,
+            activeCardEl: null
+        };
+
+        // ==========================================
+        // 3. نظام المؤثرات الصوتية (Web Audio API)
+        // ==========================================
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playTone(type) {
+            if (!gameState.soundEnabled) return;
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+
+                if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(600, now);
+                    osc.frequency.exponentialRampToValueAtTime(900, now + 0.08);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                    osc.start(now); osc.stop(now + 0.08);
+                } else if (type === 'correct') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+                    osc.start(now); osc.stop(now + 0.45);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.exponentialRampToValueAtTime(140, now + 0.35);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                    osc.start(now); osc.stop(now + 0.35);
+                } else if (type === 'tick') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(880, now);
+                    gain.gain.setValueAtTime(0.04, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                    osc.start(now); osc.stop(now + 0.05);
+                }
+            } catch (e) { console.log('Audio error:', e); }
+        }
+
+        // ==========================================
+        // 4. تأثير الاحتفال (Confetti)
+        // ==========================================
+        function launchConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            const pieces = [];
+            const colors = ['#fbbf24', '#34d399', '#60a5fa', '#f472b6', '#ffffff'];
+            for (let i = 0; i < 80; i++) {
+                pieces.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    w: Math.random() * 10 + 5,
+                    h: Math.random() * 10 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speed: Math.random() * 4 + 2,
+                    angle: Math.random() * Math.PI * 2
+                });
+            }
+
+            let frames = 0;
+            function update() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    p.y += p.speed;
+                    p.x += Math.sin(p.angle) * 1.5;
+                    p.angle += 0.05;
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(p.x, p.y, p.w, p.h);
+                });
+                frames++;
+                if (frames < 120) requestAnimationFrame(update);
+                else ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+            update();
+        }
+
+        // ==========================================
+        // 5. بناء لوحة جيوباردي
+        // ==========================================
+        function buildBoard() {
+            const grid = document.getElementById('board-grid');
+            grid.innerHTML = '';
+
+            categories.forEach((cat, catIdx) => {
+                const col = document.createElement('div');
+                col.className = 'flex flex-col gap-3';
+
+                // رأس القطاع
+                const header = document.createElement('div');
+                header.className = 'bg-gradient-to-b from-amber-500/20 to-slate-900 border-2 border-amber-400/60 rounded-2xl p-3 text-center shadow-lg';
+                header.innerHTML = `
+                    <div class="text-2xl sm:text-3xl mb-1">${cat.icon}</div>
+                    <div class="font-black text-amber-300 text-sm sm:text-lg leading-tight">${cat.title}</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">${cat.subtitle}</div>
+                `;
+                col.appendChild(header);
+
+                // بطاقات النقاط
+                cat.questions.forEach((q, qIdx) => {
+                    const card = document.createElement('button');
+                    card.className = 'jeopardy-card rounded-2xl py-4 sm:py-6 flex flex-col items-center justify-center w-full focus:outline-none';
+                    card.innerHTML = `
+                        <span class="text-2xl sm:text-4xl font-black text-amber-300 drop-shadow">${q.points}</span>
+                        <span class="text-[10px] sm:text-xs text-blue-200 font-medium mt-1">${q.difficulty}</span>
+                    `;
+                    card.addEventListener('click', () => {
+                        if (card.classList.contains('answered')) return;
+                        playTone('click');
+                        openQuestion(catIdx, qIdx, card);
+                    });
+                    col.appendChild(card);
+                });
+
+                grid.appendChild(col);
+            });
+        }
+
+        // ==========================================
+        // 6. منطق الأسئلة والمؤقت والتغذية الراجعة
+        // ==========================================
+        function openQuestion(catIdx, qIdx, cardEl) {
+            const cat = categories[catIdx];
+            const q = cat.questions[qIdx];
+            gameState.activeQuestion = { cat, q };
+            gameState.activeCardEl = cardEl;
+
+            document.getElementById('modal-category').textContent = `${cat.icon} ${cat.title}`;
+            document.getElementById('modal-points').textContent = `${q.points} نقطة`;
+            document.getElementById('modal-difficulty').textContent = q.difficulty;
+            document.getElementById('modal-question').textContent = q.q;
+
+            const optionsDiv = document.getElementById('modal-options');
+            optionsDiv.innerHTML = '';
+            const feedbackBox = document.getElementById('feedback-box');
+            feedbackBox.classList.add('hidden');
+            document.getElementById('close-modal-btn').classList.add('hidden');
+
+            q.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn w-full bg-slate-800 hover:bg-blue-800 border-2 border-slate-600 hover:border-amber-400 rounded-2xl p-4 text-right font-bold text-base sm:text-lg text-white transition transform active:scale-95';
+                btn.textContent = `${idx + 1}. ${optText}`;
+                btn.addEventListener('click', () => checkAnswer(idx, btn));
+                optionsDiv.appendChild(btn);
+            });
+
+            document.getElementById('question-modal').classList.remove('hidden');
+            startTimer();
+        }
+
+        function startTimer() {
+            clearInterval(gameState.timerInterval);
+            gameState.timeLeft = 25;
+            const timerEl = document.getElementById('modal-timer');
+            timerEl.textContent = gameState.timeLeft;
+            timerEl.className = 'text-2xl sm:text-3xl font-black text-emerald-400 w-9 text-center';
+
+            gameState.timerInterval = setInterval(() => {
+                gameState.timeLeft--;
+                timerEl.textContent = gameState.timeLeft;
+                
+                if (gameState.timeLeft <= 7 && gameState.timeLeft > 0) {
+                    timerEl.classList.add('timer-urgent');
+                    playTone('tick');
+                }
+                if (gameState.timeLeft <= 0) {
+                    clearInterval(gameState.timerInterval);
+                    handleTimeout();
+                }
+            }, 1000);
+        }
+
+        function disableOptions() {
+            document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+        }
+
+        function checkAnswer(selectedIdx, btnEl) {
+            clearInterval(gameState.timerInterval);
+            disableOptions();
+            const q = gameState.activeQuestion.q;
+            const isCorrect = selectedIdx === q.answer;
+            const feedbackBox = document.getElementById('feedback-box');
+            const team = gameState.currentTurn === 1 ? gameState.team1 : gameState.team2;
+
+            // تلوين الإجابة الصحيحة
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns[q.answer].classList.remove('bg-slate-800', 'border-slate-600');
+            allBtns[q.answer].classList.add('bg-emerald-600', 'border-emerald-300', 'text-white');
+
+            if (isCorrect) {
+                playTone('correct');
+                launchConfetti();
+                team.score += q.points;
+                team.streak += 1;
+
+                // منح شارات الإنجاز
+                if (team.score >= 500 && !team.badges.includes('🥉')) team.badges.push('🥉');
+                if (team.score >= 1000 && !team.badges.includes('🥈')) team.badges.push('🥈');
+                if (team.streak >= 3 && !team.badges.includes('🔥')) team.badges.push('🔥');
+
+                feedbackBox.className = 'rounded-2xl p-4 text-center font-bold text-base sm:text-lg mb-4 border bg-emerald-950/80 border-emerald-400 text-emerald-200';
+                feedbackBox.innerHTML = `🎉 أحسنتم يا ${team.name}! إجابة صحيحة (+${q.points} نقطة)<br><span class="text-sm font-normal text-emerald-100 mt-1 block">💡 ${q.fact}</span>`;
+            } else {
+                playTone('wrong');
+                team.streak = 0;
+                btnEl.classList.remove('bg-slate-800', 'border-slate-600');
+                btnEl.classList.add('bg-rose-700', 'border-rose-400');
+
+                feedbackBox.className = 'rounded-2xl p-4 text-center font-bold text-base sm:text-lg mb-4 border bg-rose-950/80 border-rose-400 text-rose-200';
+                feedbackBox.innerHTML = `😔 حظاً أوفر! الإجابة الصحيحة هي: "${q.options[q.answer]}"<br><span class="text-sm font-normal text-rose-100 mt-1 block">💡 ${q.fact}</span>`;
+            }
+
+            feedbackBox.classList.remove('hidden');
+            document.getElementById('close-modal-btn').classList.remove('hidden');
+            markCardAnswered();
+        }
+
+        function handleTimeout() {
+            disableOptions();
+            playTone('wrong');
+            const q = gameState.activeQuestion.q;
+            const feedbackBox = document.getElementById('feedback-box');
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns[q.answer].classList.remove('bg-slate-800', 'border-slate-600');
+            allBtns[q.answer].classList.add('bg-emerald-600', 'border-emerald-300');
+
+            feedbackBox.className = 'rounded-2xl p-4 text-center font-bold text-base sm:text-lg mb-4 border bg-amber-950/80 border-amber-400 text-amber-200';
+            feedbackBox.innerHTML = `⏰ انتهى الوقت! الإجابة الصحيحة هي: "${q.options[q.answer]}"<br><span class="text-sm font-normal text-amber-100 mt-1 block">💡 ${q.fact}</span>`;
+            feedbackBox.classList.remove('hidden');
+            document.getElementById('close-modal-btn').classList.remove('hidden');
+            markCardAnswered();
+        }
+
+        function markCardAnswered() {
+            if (gameState.activeCardEl) {
+                gameState.activeCardEl.classList.add('answered');
+                gameState.activeCardEl.innerHTML = '<span class="text-xl text-slate-400">✓</span>';
+            }
+            gameState.answeredCount++;
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('team1-score').textContent = gameState.team1.score;
+            document.getElementById('team2-score').textContent = gameState.team2.score;
+            document.getElementById('team1-badges').textContent = gameState.team1.badges.join(' ');
+            document.getElementById('team2-badges').textContent = gameState.team2.badges.join(' ');
+
+            const pct = (gameState.answeredCount / gameState.totalQuestions) * 100;
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+            document.getElementById('progress-text').textContent = `السؤال ${gameState.answeredCount} من ${gameState.totalQuestions}`;
+
+            // تحديث إبراز الدور الحالي
+            const t1Card = document.getElementById('team1-card');
+            const t2Card = document.getElementById('team2-card');
+            const t1Badge = document.getElementById('team1-turn-badge');
+            const t2Badge = document.getElementById('team2-turn-badge');
+
+            if (gameState.currentTurn === 1) {
+                t1Card.className = 'w-full lg:w-1/3 flex items-center justify-between bg-blue-950/80 border-2 border-blue-400 rounded-xl p-3 transition-all duration-300 shadow-lg shadow-blue-500/20 scale-[1.01]';
+                t2Card.className = 'w-full lg:w-1/3 flex items-center justify-between bg-emerald-950/20 border-2 border-slate-700 rounded-xl p-3 transition-all duration-300 opacity-65';
+                t1Badge.classList.remove('hidden');
+                t2Badge.classList.add('hidden');
+            } else {
+                t2Card.className = 'w-full lg:w-1/3 flex items-center justify-between bg-emerald-950/80 border-2 border-emerald-400 rounded-xl p-3 transition-all duration-300 shadow-lg shadow-emerald-500/20 scale-[1.01]';
+                t1Card.className = 'w-full lg:w-1/3 flex items-center justify-between bg-blue-950/20 border-2 border-slate-700 rounded-xl p-3 transition-all duration-300 opacity-65';
+                t2Badge.classList.remove('hidden');
+                t1Badge.classList.add('hidden');
+            }
+        }
+
+        function showResults() {
+            clearInterval(gameState.timerInterval);
+            document.getElementById('question-modal').classList.add('hidden');
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            document.getElementById('final-team1-name').textContent = gameState.team1.name;
+            document.getElementById('final-team1-score').textContent = gameState.team1.score;
+            document.getElementById('final-team2-name').textContent = gameState.team2.name;
+            document.getElementById('final-team2-score').textContent = gameState.team2.score;
+
+            const title = document.getElementById('winner-title');
+            const sub = document.getElementById('winner-subtitle');
+
+            if (gameState.team1.score > gameState.team2.score) {
+                title.textContent = `🏆 مبروك لـ ${gameState.team1.name}!`;
+                sub.textContent = 'أبدعتم في الإجابة وتصدّرتم المسابقة!';
+                launchConfetti();
+            } else if (gameState.team2.score > gameState.team1.score) {
+                title.textContent = `🏆 مبروك لـ ${gameState.team2.name}!`;
+                sub.textContent = 'أبدعتم في الإجابة وتصدّرتم المسابقة!';
+                launchConfetti();
+            } else {
+                title.textContent = '🤝 تعادل رائع!';
+                sub.textContent = 'كلا الفريقين أظهر علماً غزيراً وحماساً كبيراً!';
+                launchConfetti();
+            }
+        }
+
+        // ==========================================
+        // 7. ربط الأحداث (Event Listeners)
+        // ==========================================
+        document.getElementById('start-game-btn').addEventListener('click', () => {
+            playTone('click');
+            gameState.team1.name = document.getElementById('team1-input').value.trim() || 'فريق الصقور';
+            gameState.team2.name = document.getElementById('team2-input').value.trim() || 'فريق النجوم';
+            document.getElementById('team1-name').textContent = gameState.team1.name;
+            document.getElementById('team2-name').textContent = gameState.team2.name;
+            
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            buildBoard();
+            updateUI();
+        });
+
+        document.getElementById('close-modal-btn').addEventListener('click', () => {
+            playTone('click');
+            document.getElementById('question-modal').classList.add('hidden');
+            if (gameState.answeredCount >= gameState.totalQuestions) {
+                showResults();
+            } else {
+                // تبديل الدور تلقائياً بعد كل سؤال
+                gameState.currentTurn = gameState.currentTurn === 1 ? 2 : 1;
+                updateUI();
+            }
+        });
+
+        document.getElementById('switch-turn-btn').addEventListener('click', () => {
+            playTone('click');
+            gameState.currentTurn = gameState.currentTurn === 1 ? 2 : 1;
+            updateUI();
+        });
+
+        document.getElementById('toggle-sound-btn').addEventListener('click', (e) => {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            e.target.textContent = gameState.soundEnabled ? '🔊' : '🔇';
+        });
+
+        document.getElementById('end-game-btn').addEventListener('click', showResults);
+        document.getElementById('restart-game-btn').addEventListener('click', () => location.reload());
+    </script>
+</body>
+</html>
